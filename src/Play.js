@@ -5,6 +5,9 @@ class Play extends Phaser.Scene {
 
     init() {
         // useful variables
+        this.SHOT_VELOCITY_X = 200;
+        this.SHOT_VELOCITY_Y_MIN = 700;
+        this.SHOT_VELOCITY_Y_MAX = 1100;
 
     }
 
@@ -22,20 +25,61 @@ class Play extends Phaser.Scene {
         this.grass = this.add.image(0, 0, 'grass').setOrigin(0)
 
         // add cup
+        this.cup = this.physics.add.sprite(width / 2, height / 10, 'cup');
+        this.cup.body.setCircle(this.cup.width / 4);
+        this.cup.body.setOffset(this.cup.width / 4);
+        this.cup.body.setImmovable(true);
         
         // add ball
+        let ballStart = [ width / 2, height - height / 10 ];
+        this.ball = this.physics.add.sprite(ballStart[0], ballStart[1], 'ball');
+        this.ball.setCircle(this.ball.width / 2);
+        this.ball.body.setCollideWorldBounds(true);
+        this.ball.body.setBounce(0.5);
+        this.ball.body.setDamping(true).setDrag(0.5);
 
         // add walls
+        let wallA = this.physics.add.sprite(0, height / 4, 'wall');
+        wallA.setX(Phaser.Math.Between(0 + wallA.width / 2, width - wallA.width / 2));
+        wallA.body.setImmovable(true);
+        //let wallB = this.physics.add.sprite(0, height / 4, 'wall');
+
+        let wallB = this.physics.add.sprite(0, height / 2, 'wall');
+        wallB.setX(Phaser.Math.Between(0 + wallB.width / 2, width - wallB.width / 2));
+        wallB.body.setImmovable(true);
+
+        this.walls = this.add.group([wallA, wallB]);
 
         // add one-way
+        this.oneWay = this.physics.add.sprite(width / 2, height / 4 * 3, 'oneway');
+        this.oneWay.setX(Phaser.Math.Between(0 + this.oneWay.width / 2, width - this.oneWay.width / 2));
+        this.oneWay.body.setImmovable(true);
+        this.oneWay.body.checkCollision.down = false;
+        this.oneWay.setVelocityX(this.SHOT_VELOCITY_X);
+        this.oneWay.setBounce(1);
+        this.oneWay.setCollideWorldBounds(true);
 
         // add pointer input
+        this.input.on('pointerdown', (pointer) => {
+            let verticalShotDirection = pointer.y <= this.ball.y ? 1 : -1;
+            let horizontalShotDirection = pointer.x <= this.ball.x ? 1 : -1;
+            this.ball.body.setVelocityX(this.SHOT_VELOCITY_X * horizontalShotDirection);
+            this.ball.body.setVelocityY(Phaser.Math.Between(this.SHOT_VELOCITY_Y_MIN, this.SHOT_VELOCITY_Y_MAX) * verticalShotDirection);
+        })
 
         // cup/ball collision
+        this.physics.add.collider(this.ball, this.cup, (ball, cup) => {
+            this.ball.setVelocity(0);
+            this.ball.x = ballStart[0]; 
+            this.ball.y = ballStart[1];
+        });
 
         // ball/wall collision
+        this.physics.add.collider(this.ball, this.walls);
+
 
         // ball/one-way collision
+        this.physics.add.collider(this.ball, this.oneWay);
     }
 
     update() {
